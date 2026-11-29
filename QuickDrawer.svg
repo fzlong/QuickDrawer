@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128" role="img" aria-labelledby="icon-title">
+  <title id="icon-title">快捷抽屉</title>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#477489"/><stop offset="1" stop-color="#244457"/>
+    </linearGradient>
+    <linearGradient id="folder" x2="0.65" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ffda7b"/><stop offset="1" stop-color="#edaa44"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0.25" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#53899a"/><stop offset="1" stop-color="#326071"/>
+    </linearGradient>
+  </defs>
+  <path d="M15 62l7-32q1-6 8-6h68q7 0 8 6l7 32v34H15z" fill="url(#body)" stroke="#244657" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M21 64l6-29q1-5 6-5h62q5 0 6 5l6 29-8 22H29z" fill="#243e4b"/>
+  <path d="M32 24a5 5 0 0 1 5-5h21l6 6h25a5 5 0 0 1 5 5v42H32z" fill="url(#folder)" stroke="#9e6826" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M33 39h63a4 4 0 0 1 4 4v34H29V43a4 4 0 0 1 4-4z" fill="#fff3d3" stroke="#bb934e" stroke-width="2.5"/>
+  <path d="M34 47h59" fill="none" stroke="#e5ca91" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M13 59a4 4 0 0 1 4-4h21q4 0 6 4l4 8h32l4-8q2-4 6-4h21a4 4 0 0 1 4 4l-4 42q-.5 8-9 8H26q-8.5 0-9-8z" fill="url(#face)" stroke="#244959" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M18 59h19q2 0 3 2l4 8q1 2 4 2h32q3 0 4-2l4-8q1-2 3-2h18" fill="none" stroke="#85adba" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="48" y="81" width="32" height="9" rx="4.5" fill="#254957"/>
+  <rect x="50" y="80" width="28" height="6" rx="3" fill="#f8e8c1"/>
+</svg>

@@ -1,0 +1,7 @@
+/build/
+__pycache__/
+*.lnk
+*.url
+*.appref-ms
+顺序.txt
+icons-*.bin
