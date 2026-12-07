@@ -128,6 +128,7 @@ Section
 SectionEnd
 
 Section "Uninstall"
+    SetAutoClose true
     SetOutPath "$TEMP"
     ${If} ${FileExists} "$INSTDIR\${EXE}"
         ClearErrors

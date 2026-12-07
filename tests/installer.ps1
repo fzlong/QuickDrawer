@@ -35,7 +35,10 @@ function Run-Exe($path, $options = '') {
     $start = @{ FilePath = $path; PassThru = $true }
     if ($options) { $start.ArgumentList = $options }
     $process = Start-Process @start
-    Check ($process.WaitForExit(60000)) "Process timed out: $path"
+    if (!$process.WaitForExit(30000)) {
+        Get-Process | Where-Object MainWindowHandle -ne 0 | Format-Table Id, ProcessName, MainWindowTitle
+        throw "Process timed out: $path $options"
+    }
     Check ($process.ExitCode -eq 0) "Process failed: $path ($($process.ExitCode))"
 }
 function App-Process($path) {
@@ -105,13 +108,16 @@ $dialog = Uninstall-Window
 Write-Output "Opened uninstall window '$($dialog.MainWindowTitle)'."
 Check ([UninstallDialog]::PostMessage($dialog.MainWindowHandle, 0x111, [IntPtr]1, [IntPtr]::Zero)) 'Could not confirm uninstall'
 Check-Removed
+Check ($dialog.WaitForExit(10000)) 'Uninstall finished removing files but did not exit'
 Check-Data
+Write-Output 'Verified the interactive uninstall removed the program and kept the test shortcut.'
 
 # Upgrade from the original public single-file release in a different directory.
 $old = Join-Path $env:RUNNER_TEMP 'QuickDrawer-1.7.exe'
 Invoke-WebRequest 'https://github.com/fzlong/QuickDrawer/releases/download/v1.7.0/QuickDrawer.exe' -OutFile $old
 Start-Process -FilePath $old -ArgumentList '--background' -WindowStyle Hidden
 Wait-Until { (StartupCommand) -eq ('"' + $old + '" --background') } 'Original portable app did not start'
+Write-Output 'Started the public v1.7.0 binary with its original login command.'
 Run-Exe $setup
 Wait-Until { !(App-Process $old) -and (App-Process $exe) } 'Portable process did not switch to installed copy'
 Check ((StartupCommand) -eq $command) 'Upgrade did not migrate startup'
