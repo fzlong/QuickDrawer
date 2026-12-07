@@ -1,8 +1,14 @@
 # 快捷抽屉
 
-Windows 10 / 11 的 x64 原生快捷方式启动器。首次运行会为当前账户开启登录自启。程序单文件运行，可放在固定目录后双击启动。
+Windows 10 / 11 x64 的轻量快捷方式启动器。按 **Alt+1** 就能打开自己的抽屉。
 
-从 [Releases](https://github.com/fzlong/QuickDrawer/releases/latest) 下载 QuickDrawer.exe。首次使用时抽屉为空，把自己的快捷方式拖进去即可。
+**[下载一键安装包 QuickDrawer-Setup.exe](https://github.com/fzlong/QuickDrawer/releases/latest/download/QuickDrawer-Setup.exe)**
+
+1. 双击安装包，会自动为当前账户安装并打开抽屉，无需管理员权限或选择安装目录。
+2. 第一次使用时，把自己的快捷方式拖进空抽屉。以后按 **Alt+1** 呼出，单击图标启动。默认登录自启，右键抽屉空白处可以关闭。
+3. 升级时直接双击新版安装包，原有快捷方式、排序和自启偏好会保留。
+
+**卸载**　在开始菜单搜索 **卸载快捷抽屉**，打开后点“卸载”即可。也可以在 Windows 设置的“应用”中找到“快捷抽屉”并卸载。卸载会移除程序、开始菜单入口和本安装版的自启项。快捷方式及顺序保存在自己的账户中，重装后可以接着用。
 
 ## 使用
 
@@ -28,5 +34,7 @@ Windows 10 / 11 的 x64 原生快捷方式启动器。首次运行会为当前�
 ## 编译
 
 安装 Visual Studio 2022 或更高版本的“使用 C++ 的桌面开发”和 Windows 10 / 11 SDK，双击 build.cmd。程序会生成到 build\QuickDrawer.exe。运行程序无需另行安装运行库。
+
+制作安装包需要 Unicode NSIS 3.11 或更高版本。先编译主程序，再在项目根目录运行 `makensis /INPUTCHARSET UTF8 installer.nsi`，生成 `build\QuickDrawer-Setup.exe`。安装脚本仅从构建目录取主程序，卸载程序由 NSIS 生成。
 
 图标的矢量原稿是 QuickDrawer.svg。项目自带从它生成的九种尺寸的 QuickDrawer.ico。修改 SVG 后可使用装有 PySide6 的 Python 执行 render_icon.py，再重新编译。

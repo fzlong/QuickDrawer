@@ -136,6 +136,37 @@ LRESULT CALLBACK HostProc(HWND window, UINT message, WPARAM wParam, LPARAM lPara
     return DefWindowProcW(window, message, wParam, lParam);
 }
 
+// The host exits after its drawer worker has released the executable and user data.
+DWORD StopForMaintenance(bool installedCopyOnly) {
+    HWND window = FindWindowW(HostClass, nullptr);
+    if (!window) return ERROR_SUCCESS;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(window, &pid);
+    HANDLE process = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) {
+        DWORD error = GetLastError();
+        return error == ERROR_INVALID_PARAMETER ? ERROR_SUCCESS : error;
+    }
+    DWORD result = ERROR_SUCCESS;
+    bool stop = true;
+    if (installedCopyOnly) {
+        std::wstring path(32768, L'\0');
+        DWORD size = static_cast<DWORD>(path.size());
+        if (!QueryFullProcessImageNameW(process, 0, path.data(), &size)) {
+            result = GetLastError();
+            stop = false;
+        } else {
+            stop = _wcsicmp(path.c_str(), ExecutablePath().c_str()) == 0;
+        }
+    }
+    if (stop && WaitForSingleObject(process, 0) == WAIT_TIMEOUT) {
+        if (!PostMessageW(window, WM_CLOSE, 0, 0)) result = GetLastError();
+        else if (WaitForSingleObject(process, 10000) != WAIT_OBJECT_0) result = ERROR_TIMEOUT;
+    }
+    CloseHandle(process);
+    return result;
+}
+
 int RunHost(HINSTANCE instance, bool background) {
     HANDLE gate = CreateMutexW(nullptr, FALSE, StartupGate);
     if (!gate) return 1;
@@ -201,6 +232,9 @@ int RunHost(HINSTANCE instance, bool background) {
 }
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
+    if (_wcsicmp(args, L"--prepare-upgrade") == 0) return StopForMaintenance(false);
+    if (_wcsicmp(args, L"--prepare-uninstall") == 0) return StopForMaintenance(true);
+    if (_wcsicmp(args, L"--configure-startup") == 0) return InitializeStartup();
     if (_wcsicmp(args, L"--drawer") == 0) return RunDrawer(instance);
     return RunHost(instance, _wcsicmp(args, L"--background") == 0);
 }
