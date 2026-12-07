@@ -85,19 +85,25 @@ using System;
 using System.Runtime.InteropServices;
 public static class UninstallDialog {
     [DllImport("user32", CharSet=CharSet.Unicode)]
-    public static extern IntPtr FindWindow(string className, string caption);
-    [DllImport("user32")]
-    public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
-    [DllImport("user32", CharSet=CharSet.Unicode)]
     public static extern bool PostMessage(IntPtr window, uint msg, IntPtr w, IntPtr l);
 }
 '@
 Start-Process -FilePath (Join-Path $menu '卸载快捷抽屉.lnk')
-Wait-Until { [UninstallDialog]::FindWindow('#32770', '卸载快捷抽屉') -ne [IntPtr]::Zero } 'Uninstall confirmation did not open'
-$dialog = [UninstallDialog]::FindWindow('#32770', '卸载快捷抽屉')
-$button = [UninstallDialog]::GetDlgItem($dialog, 1)
-Check ($button -ne [IntPtr]::Zero) 'Missing uninstall button'
-Check ([UninstallDialog]::PostMessage($button, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)) 'Could not confirm uninstall'
+function Uninstall-Window {
+    Get-Process -Name 'Uninstall', 'Au_' -ErrorAction SilentlyContinue |
+        Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } |
+        Select-Object -First 1
+}
+try {
+    Wait-Until { Uninstall-Window } 'Uninstall confirmation did not open'
+} catch {
+    Get-Process | Where-Object MainWindowHandle -ne 0 | Format-Table Id, ProcessName, MainWindowTitle
+    throw
+}
+$dialog = Uninstall-Window
+Write-Output "Opened uninstall window '$($dialog.MainWindowTitle)'."
+Check ($dialog.MainWindowTitle -like '卸载快捷抽屉*') 'Unexpected uninstaller window'
+Check ([UninstallDialog]::PostMessage($dialog.MainWindowHandle, 0x111, [IntPtr]1, [IntPtr]::Zero)) 'Could not confirm uninstall'
 Check-Removed
 Check-Data
 
