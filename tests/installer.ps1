@@ -46,7 +46,14 @@ function App-Process($path) {
         Where-Object { $_.Path -eq $path }
 }
 function Check-Removed {
-    Wait-Until { !(Test-Path $arp) -and !(Test-Path $install) -and !(Test-Path $menu) } 'Incomplete uninstall'
+    try {
+        Wait-Until { !(Test-Path $arp) -and !(Test-Path $install) -and !(Test-Path $menu) } 'Incomplete uninstall'
+    } catch {
+        Write-Output "Registration present: $(Test-Path $arp). Start menu present: $(Test-Path $menu). Startup: $(StartupCommand)"
+        Get-ChildItem -LiteralPath $install -Force -ErrorAction SilentlyContinue | Select-Object Name, Length
+        Get-CimInstance Win32_Process -Filter "Name = '快捷抽屉.exe' OR Name = 'Un.exe'" | Select-Object ProcessId, Name, CommandLine
+        throw
+    }
     Check (!(App-Process $exe)) 'Installed app is still running'
     Check (!(StartupCommand)) 'Installed startup entry still exists'
 }
@@ -88,6 +95,8 @@ using System;
 using System.Runtime.InteropServices;
 public static class UninstallDialog {
     [DllImport("user32", CharSet=CharSet.Unicode)]
+    public static extern IntPtr FindWindow(string className, string caption);
+    [DllImport("user32", CharSet=CharSet.Unicode)]
     public static extern bool PostMessage(IntPtr window, uint msg, IntPtr w, IntPtr l);
 }
 '@
@@ -120,6 +129,7 @@ Wait-Until { (StartupCommand) -eq ('"' + $old + '" --background') } 'Original po
 Write-Output 'Started the public v1.7.0 binary with its original login command.'
 Run-Exe $setup
 Wait-Until { !(App-Process $old) -and (App-Process $exe) } 'Portable process did not switch to installed copy'
+Wait-Until { [UninstallDialog]::FindWindow('QuickDrawer.Drawer.9DCA7831', $null) -ne [IntPtr]::Zero } 'Upgrade did not open a drawer'
 Check ((StartupCommand) -eq $command) 'Upgrade did not migrate startup'
 Check-Data
 Run-Exe $uninstall '/S'
