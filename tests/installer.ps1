@@ -90,8 +90,9 @@ public static class UninstallDialog {
 '@
 Start-Process -FilePath (Join-Path $menu '卸载快捷抽屉.lnk')
 function Uninstall-Window {
-    Get-Process -Name 'Uninstall', 'Au_' -ErrorAction SilentlyContinue |
-        Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } |
+    # NSIS runs a temporary copy and appends the page title to the window caption.
+    Get-Process |
+        Where-Object { $_.MainWindowTitle -like '卸载快捷抽屉*' } |
         Select-Object -First 1
 }
 try {
@@ -102,7 +103,6 @@ try {
 }
 $dialog = Uninstall-Window
 Write-Output "Opened uninstall window '$($dialog.MainWindowTitle)'."
-Check ($dialog.MainWindowTitle -like '卸载快捷抽屉*') 'Unexpected uninstaller window'
 Check ([UninstallDialog]::PostMessage($dialog.MainWindowHandle, 0x111, [IntPtr]1, [IntPtr]::Zero)) 'Could not confirm uninstall'
 Check-Removed
 Check-Data
