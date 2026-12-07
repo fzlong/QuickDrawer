@@ -64,7 +64,12 @@ Check ($entry.UninstallString -eq ('"' + $uninstall + '"')) 'Incorrect uninstall
 $shell = New-Object -ComObject WScript.Shell
 foreach ($item in @(@('快捷抽屉.lnk', $exe), @('卸载快捷抽屉.lnk', $uninstall))) {
     $link = Join-Path $menu $item[0]
-    Check ((Test-Path $link) -and $shell.CreateShortcut($link).TargetPath -eq $item[1]) 'Incorrect Start menu shortcut'
+    $present = Test-Path -LiteralPath $link
+    $target = $shell.CreateShortcut($link).TargetPath
+    if (!$present -or $target -ne $item[1]) {
+        Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Programs')) -Recurse -Filter '*抽屉*' | Select-Object -Expand FullName
+        throw "Incorrect Start menu shortcut '$link' (exists=$present; target='$target'; expected='$($item[1])')"
+    }
 }
 $sample = Join-Path $links 'Sample.url'
 $order = Join-Path $links '顺序.txt'
@@ -80,7 +85,25 @@ Wait-Until { App-Process $exe } 'Reinstalled app did not start'
 Check (!(StartupCommand)) 'Repair re-enabled startup'
 Check-Data
 Set-ItemProperty -LiteralPath $run -Name QuickDrawer -Value $command
-Run-Exe $uninstall '/S'
+# Exercise the same confirmation button as a Start menu uninstall.
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class UninstallDialog {
+    [DllImport("user32", CharSet=CharSet.Unicode)]
+    public static extern IntPtr FindWindow(string className, string caption);
+    [DllImport("user32")]
+    public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
+    [DllImport("user32", CharSet=CharSet.Unicode)]
+    public static extern bool PostMessage(IntPtr window, uint msg, IntPtr w, IntPtr l);
+}
+'@
+Start-Process -FilePath (Join-Path $menu '卸载快捷抽屉.lnk')
+Wait-Until { [UninstallDialog]::FindWindow('#32770', '卸载快捷抽屉') -ne [IntPtr]::Zero } 'Uninstall confirmation did not open'
+$dialog = [UninstallDialog]::FindWindow('#32770', '卸载快捷抽屉')
+$button = [UninstallDialog]::GetDlgItem($dialog, 1)
+Check ($button -ne [IntPtr]::Zero) 'Missing uninstall button'
+Check ([UninstallDialog]::PostMessage($button, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)) 'Could not confirm uninstall'
 Check-Removed
 Check-Data
 
