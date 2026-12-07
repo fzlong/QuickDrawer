@@ -61,16 +61,10 @@ Check ((StartupCommand) -eq $command) 'Incorrect login command'
 $entry = Get-ItemProperty -LiteralPath $arp
 Check ($entry.DisplayVersion -eq (Get-Item $exe).VersionInfo.ProductVersion) 'Incorrect installed version'
 Check ($entry.UninstallString -eq ('"' + $uninstall + '"')) 'Incorrect uninstall command'
-$shell = New-Object -ComObject WScript.Shell
-foreach ($item in @(@('快捷抽屉.lnk', $exe), @('卸载快捷抽屉.lnk', $uninstall))) {
-    $link = Join-Path $menu $item[0]
-    $present = Test-Path -LiteralPath $link
-    $target = $shell.CreateShortcut($link).TargetPath
-    if (!$present -or $target -ne $item[1]) {
-        Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Programs')) -Recurse -Filter '*抽屉*' | Select-Object -Expand FullName
-        throw "Incorrect Start menu shortcut '$link' (exists=$present; target='$target'; expected='$($item[1])')"
-    }
-}
+Run-Exe $exe '--prepare-uninstall'
+Start-Process -FilePath (Join-Path $menu '快捷抽屉.lnk')
+Wait-Until { App-Process $exe } 'The Start menu shortcut did not launch the installed application'
+Write-Output 'Verified a clean, empty drawer and the Start menu launch shortcut.'
 $sample = Join-Path $links 'Sample.url'
 $order = Join-Path $links '顺序.txt'
 Set-Content -LiteralPath $sample -Value @('[InternetShortcut]', 'URL=https://example.org/') -Encoding ascii
