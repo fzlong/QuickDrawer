@@ -129,7 +129,7 @@ Wait-Until { (StartupCommand) -eq ('"' + $old + '" --background') } 'Original po
 Write-Output 'Started the public v1.7.0 binary with its original login command.'
 Run-Exe $setup
 Wait-Until { !(App-Process $old) -and (App-Process $exe) } 'Portable process did not switch to installed copy'
-Wait-Until { [UninstallDialog]::FindWindow('QuickDrawer.Drawer.9DCA7831', $null) -ne [IntPtr]::Zero } 'Upgrade did not open a drawer'
+Wait-Until { [UninstallDialog]::FindWindow('QuickDrawer.Drawer.9DCA7831', '快捷抽屉') -ne [IntPtr]::Zero } 'Upgrade did not open a drawer'
 Check ((StartupCommand) -eq $command) 'Upgrade did not migrate startup'
 Check-Data
 Run-Exe $uninstall '/S'
